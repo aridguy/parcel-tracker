@@ -251,9 +251,8 @@ const CryptoPayCard = ({ amount, wallet }) => {
         </div>
 
         <h2 className="cpc-message">
-         Package arrived in israel & in transit to receivers address.{" "}
-          Courier number +972 05xxxxxx  <strong>Extension fee of $900 must be balanced. </strong>
-          Courier number will be available after the payment
+        Package is ready for delivery{" "}
+          Courier number +972 05xxxxxx  <strong>Courier number delayed.</strong>
         </h2>
 {/* {amount}.00 */}
         {/* <div className="cpc-countdown">
