@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { getUser, logout } from '../../../../../utils/auth';
 import ParcelsList from '../../../../../components/ParcelsList';
+import "./dashboard.css"
 
 const stats = [
   { label: 'Active parcels', value: '3',  hint: 'Being tracked' },
@@ -506,7 +507,11 @@ const Dashboard = () => {
             Add new →
           </Link>
         </div>
-
+       <div className="marquee-container">
+  <div className="marquee-text">
+    Due to delay in suspension clearance fee, the courier delivery has been terminated on December 12th 2026.
+  </div>
+</div>
         <ParcelsList />
       </section>
 

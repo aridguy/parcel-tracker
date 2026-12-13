@@ -1336,6 +1336,7 @@ const ParcelsList = ({ limit }) => {
 
       {/* MODAL */}
       {selected && <ParcelModal parcel={selected} onClose={closeParcel} />}
+      
     </div>
   );
 };
