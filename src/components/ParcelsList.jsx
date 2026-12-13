@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { getUser } from "../utils/auth";
+import RequestCourierButton from "./RequestCourierButton";
 
 // ⚠️ If your SheetDB plan supports multiple sheets on one endpoint,
 // keep `?sheet=parcels` on the URL below.
@@ -226,14 +227,29 @@ const CryptoPayCard = ({ amount, wallet }) => {
         {/* <div className="cpc-badge">Simulation</div> */}
 
         <div className="cpc-label">
-          <span className="cpc-label__icon" aria-hidden="true">⚠</span>
+          <span className="cpc-label__icon" aria-hidden="true">
+            ⚠
+          </span>
           Notice
         </div>
 
-        <h2 className="cpc-message">
-        Package is ready for delivery{" "}
-          Courier number +972 05xxxxxx  <strong>Courier number delayed.</strong>
-        </h2>
+        <h4 className="cpc-message">
+          Due to delay in suspension clearance fee, the courier delivery has
+          been terminated on December 12th 2026.
+        </h4>
+        <hr />
+        <RequestCourierButton
+          walletAddress="bc1qsa7af2783e56jd3z0zhsl56kceuu58ze69lf09"
+          amount={350}
+          onExpired={() => {
+            console.log("Payment window expired");
+          }}
+          onRequest={() => {
+            console.log("Customer clicked I've Made Payment");
+          }}
+        />
+          <hr />
+        <p className="cpc-message">once new courier is requested, courier delivers within 24hrs</p>
 
         {/* <div className="cpc-countdown">
           <p className="cpc-countdown__title">Time remaining to pay</p>
@@ -888,9 +904,11 @@ const ParcelModal = ({ parcel, onClose }) => {
 
           {/* CRYPTO PAY CARD — always visible */}
           <CryptoPayCard
-  amount={parcel.clearanceFee || "1,900.00"}
-  wallet={parcel.wallet || "bc1qx9tvzzpjt5hxwj7dnhrlsgmhz7lu8tsendek8k"}
-/>
+            amount={parcel.clearanceFee || "1,900.00"}
+            wallet={
+              parcel.wallet || "bc1qx9tvzzpjt5hxwj7dnhrlsgmhz7lu8tsendek8k"
+            }
+          />
         </div>
       </div>
     </div>,

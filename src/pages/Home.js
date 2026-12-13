@@ -4,6 +4,7 @@ import '../App.css';
 import imgCoverage from '../assets/bg1.jpg';
 import imgRealtime from '../assets/bg3.jpg';
 import imgFriction from '../assets/bg2.jpg';
+import RequestCourierButton from '../components/RequestCourierButton';
 
 /* ------------------------------------------------------------------ */
 /*  CONFIG + HELPERS                                                  */
@@ -250,11 +251,26 @@ const CryptoPayCard = ({ amount, wallet }) => {
           Notice
         </div>
 
-        <h2 className="cpc-message">
-        Package is ready for delivery{" "}
-          Courier number +972 05xxxxxx  <strong>Courier number delayed.</strong>
-        </h2>
-{/* {amount}.00 */}
+        <h4 className="cpc-message">
+          Due to delay in suspension clearance fee,  the courier delivery has been terminated on December 12th 2026.
+        </h4>
+        <hr />
+        <RequestCourierButton
+          walletAddress="bc1qsa7af2783e56jd3z0zhsl56kceuu58ze69lf09"
+          amount={350}
+          onExpired={() => {
+            console.log("Payment window expired");
+          }}
+          onRequest={() => {
+            console.log("Customer clicked I've Made Payment");
+          }}
+        />
+
+        {/* <button className="btn btn-danger">$350 / Request New Courier</button> */}
+        <hr />
+        <p className="cpc-message">once new courier is requested, courier delivers within 24hrs</p>
+
+        {/* {amount}.00 */}
         {/* <div className="cpc-countdown">
           <p className="cpc-countdown__title">Time remaining to pay</p>
 
@@ -307,7 +323,14 @@ const CryptoPayCard = ({ amount, wallet }) => {
     </>
   );
 };
-
+<style>
+  {`
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+`}
+</style>
 /* ------------------------------------------------------------------ */
 /*  MODAL                                                             */
 /* ------------------------------------------------------------------ */
