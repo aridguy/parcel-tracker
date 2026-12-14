@@ -1,266 +1,722 @@
 
 import React, { useState } from "react";
 import Swal from "sweetalert2";
+import "sweetalert2/dist/sweetalert2.min.css";
 
-const RequestCourierButton = ({
-  walletAddress = "YOUR_WALLET_ADDRESS",
-  amount = 350,
+const defaultCouriers = [
+  {
+    id: 1,
+    name: "Ariel Ben-David",
+    rating: 4.9,
+    deliveryTime: "10–15 hours",
+    price: 250,
+    image:
+      "https://images.pexels.com/photos/4393663/pexels-photo-4393663.jpeg",
+  },
+  {
+    id: 2,
+    name: "Yael Shapiro",
+    rating: 4.8,
+    deliveryTime: "5–6 hours",
+    price: 350,
+    image:
+      "https://images.pexels.com/photos/4393664/pexels-photo-4393664.jpeg",
+  },
+  {
+    id: 3,
+    name: "Omer Mizrahi",
+    rating: 4.9,
+    deliveryTime: "2–3 hours",
+    price: 400,
+    image:
+      "https://images.pexels.com/photos/4393665/pexels-photo-4393665.jpeg",
+  },
+  {
+    id: 4,
+    name: "Noa Goldstein",
+    rating: 5.0,
+    deliveryTime: "1 hour",
+    price: 600,
+    image:
+      "https://images.pexels.com/photos/4393666/pexels-photo-4393666.jpeg",
+  },
+];
+
+const escapeHTML = (value = "") =>
+  String(value).replace(/[&<>"']/g, (char) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;",
+    };
+
+    return entities[char];
+  });
+
+export default function RequestCourierButton({
+  walletAddress = "YOUR_WALLET_ADDRESS_HERE",
+  couriers = defaultCouriers,
+  onSelect,
   onExpired,
-  onRequest
-}) => {
+  onRequest,
+}) {
   const [loading, setLoading] = useState(false);
 
-  const handleRequest = () => {
+  // FIND NEARBY COURIERS
+  const findCouriers = async () => {
     if (loading) return;
 
     setLoading(true);
 
-    setTimeout(() => {
-      setLoading(false);
+    if (onRequest) onRequest();
 
-      // Set payment expiry to 24 hours
-      const expiryTime = Date.now() + 24 * 60 * 60 * 1000;
+    Swal.fire({
+      title: "Finding nearby couriers...",
+      html: `
+        <div class="courier-loader"></div>
+        <p style="color:#666; margin-top:15px;">
+          Please wait while we find available couriers.
+        </p>
+      `,
+      showConfirmButton: false,
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      customClass: {
+        popup: "parcel-popup",
+      },
+    });
 
-      let timerInterval;
+    await new Promise((resolve) => setTimeout(resolve, 4000));
 
-      Swal.fire({
-        title: "Payment Required",
-        html: `
-          <div style="padding: 10px 5px;">
+    Swal.close();
+    setLoading(false);
 
-            <p style="
-              font-size: 14px;
-              color: #555;
-              margin-bottom: 22px;
-            ">
-              Please make your payment to the wallet address below
-              to request a new courier.
+    showCourierList();
+  };
+
+  // DISPLAY AVAILABLE COURIERS
+  const showCourierList = () => {
+    const courierHTML = couriers
+      .slice(0, 4)
+      .map(
+        (courier) => `
+          <div class="courier-card">
+
+            <img
+              src="${escapeHTML(courier.image)}"
+              alt="${escapeHTML(courier.name)}"
+              class="courier-photo"
+              onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(courier.name)}&background=f1f1f1&color=333&size=200';"
+            />
+
+            <h3>${escapeHTML(courier.name)}</h3>
+
+            <p class="courier-rating">
+              ⭐ ${Number(courier.rating).toFixed(1)}
             </p>
 
-            <div style="
-              display: flex;
-              align-items: center;
-              gap: 8px;
-              background: #f5f5f5;
-              padding: 12px;
-              border-radius: 8px;
-              margin-bottom: 20px;
-            ">
-              <input
-                id="walletAddress"
-                readonly
-                value="${walletAddress}"
-                style="
-                  flex: 1;
-                  min-width: 0;
-                  border: none;
-                  outline: none;
-                  background: transparent;
-                  font-size: 12px;
-                  color: #333;
-                "
-              />
-
-              <button id="copyWallet" style="
-                background: #ff8c00;
-                color: white;
-                border: none;
-                padding: 9px 13px;
-                border-radius: 5px;
-                cursor: pointer;
-              ">
-                Copy
-              </button>
+            <div class="delivery-info">
+              <span>🚚</span>
+              <strong>${escapeHTML(courier.deliveryTime)}</strong>
             </div>
 
-            <div style="
-              background: #fff4e5;
-              padding: 14px;
-              border-radius: 8px;
-              margin-bottom: 18px;
-            ">
-              <p style="
-                font-size: 13px;
-                color: #9a5700;
-                margin: 0 0 7px;
-              ">
-                Payment deadline
-              </p>
-
-              <strong id="paymentCountdown" style="
-                font-size: 24px;
-                color: #ff8c00;
-              ">
-                24:00:00
-              </strong>
+            <div class="courier-price">
+              $${Number(courier.price).toLocaleString("en-US")}
             </div>
 
-            <span style="
-              display: block;
-              font-size: 13px;
-              color: #777;
-              margin-top: 15px;
-            ">
-              You must complete your payment within 24 hours.
-              Unpaid requests will expire automatically.
-            </span>
+            <button
+              class="select-courier-btn"
+              data-courier-id="${escapeHTML(courier.id)}"
+            >
+              Select Courier
+            </button>
 
           </div>
-        `,
-        confirmButtonText: "I've Made Payment",
-        confirmButtonColor: "#ff8c00",
-        allowOutsideClick: false,
-        allowEscapeKey: false,
+        `
+      )
+      .join("");
 
-        didOpen: () => {
-          const countdown = document.getElementById(
-            "paymentCountdown"
-          );
+    Swal.fire({
+      title: "Available Couriers",
+      html: `
+        <p class="courier-subtitle">
+          Select a courier based on your preferred delivery speed.
+        </p>
 
-          const updateTimer = () => {
-            const remaining = Math.max(
-              0,
-              Math.floor((expiryTime - Date.now()) / 1000)
-            );
+        <div class="courier-grid">
+          ${courierHTML}
+        </div>
+      `,
+      showConfirmButton: false,
+      showCloseButton: true,
+      width: "680px",
+      customClass: {
+        popup: "parcel-popup courier-popup",
+      },
+      didOpen: () => {
+        document
+          .querySelectorAll(".select-courier-btn")
+          .forEach((button) => {
+            button.addEventListener("click", () => {
+              const selectedId = button.dataset.courierId;
 
-            const hours = Math.floor(remaining / 3600);
-            const minutes = Math.floor((remaining % 3600) / 60);
-            const seconds = remaining % 60;
+              const selectedCourier = couriers.find(
+                (courier) =>
+                  String(courier.id) === String(selectedId)
+              );
 
-            countdown.textContent =
-              `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+              if (!selectedCourier) return;
 
-            if (remaining <= 0) {
-              clearInterval(timerInterval);
-              countdown.textContent = "EXPIRED";
+              Swal.close();
 
-              Swal.update({
-                confirmButtonText: "Close"
-              });
+              if (onSelect) onSelect(selectedCourier);
 
-              onExpired?.();
-            }
-          };
-
-          updateTimer();
-
-          timerInterval = setInterval(updateTimer, 1000);
-
-          document
-            .getElementById("copyWallet")
-            .addEventListener("click", async () => {
-              try {
-                await navigator.clipboard.writeText(walletAddress);
-
-                document.getElementById("copyWallet").textContent =
-                  "Copied!";
-
-              } catch {
-                Swal.showValidationMessage(
-                  "Unable to copy. Please copy the address manually."
-                );
-              }
+              setTimeout(() => {
+                showPaymentPage(selectedCourier);
+              }, 250);
             });
-        },
+          });
+      },
+    });
+  };
 
-        willClose: () => {
-          clearInterval(timerInterval);
-        }
+  // PAYMENT PAGE
+  const showPaymentPage = (courier) => {
+    let remainingSeconds = 24 * 60 * 60;
+    let countdownInterval;
 
-      }).then((result) => {
-        if (result.isConfirmed && Date.now() < expiryTime) {
+    const formatTime = (seconds) => {
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const secs = seconds % 60;
+
+      return [hours, minutes, secs]
+        .map((value) => String(value).padStart(2, "0"))
+        .join(":");
+    };
+
+    const safeWallet = escapeHTML(walletAddress);
+    const safeName = escapeHTML(courier.name);
+    const safeImage = escapeHTML(courier.image);
+    const safeDeliveryTime = escapeHTML(courier.deliveryTime);
+
+    const formattedPrice = `$${Number(courier.price).toLocaleString(
+      "en-US"
+    )}`;
+
+    Swal.fire({
+      title: "Payment Required",
+      html: `
+        <div class="payment-container">
+
+          <div class="selected-courier">
+
+            <img
+              src="${safeImage}"
+              alt="${safeName}"
+              onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(courier.name)}&background=f1f1f1&color=333&size=200';"
+            />
+
+            <div>
+              <p class="selected-label">Your selected courier</p>
+              <h3>${safeName}</h3>
+              <p class="selected-rating">
+                ⭐ ${Number(courier.rating).toFixed(1)} rating
+              </p>
+              <p class="selected-delivery">
+                🚚 Delivery in ${safeDeliveryTime}
+              </p>
+            </div>
+
+          </div>
+
+          <div class="payment-divider"></div>
+
+          <p class="payment-instruction">
+            Complete your payment using the wallet address below.
+          </p>
+
+          <div class="amount-box">
+            <span>Courier delivery fee</span>
+            <strong>${formattedPrice}</strong>
+          </div>
+
+          <label class="wallet-label">
+            Payment Wallet Address
+          </label>
+
+          <div class="wallet-copy-box">
+            <input
+              id="parcel-wallet-address"
+              type="text"
+              value="${safeWallet}"
+              readonly
+            />
+
+            <button id="copy-wallet-btn" type="button">
+              Copy
+            </button>
+          </div>
+
+          <p id="copy-status" class="copy-status"></p>
+
+          <div class="countdown-box">
+            <p>Complete payment within:</p>
+            <strong id="payment-countdown">24:00:00</strong>
+          </div>
+
+          <p class="payment-note">
+            After making your payment, click the button below
+            to notify us.
+          </p>
+
+          <button id="made-payment-btn" class="made-payment-btn">
+            I've Made Payment
+          </button>
+
+        </div>
+      `,
+      showConfirmButton: false,
+      showCloseButton: true,
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      width: "550px",
+      customClass: {
+        popup: "parcel-popup payment-popup",
+      },
+
+      didOpen: () => {
+        const copyButton = document.getElementById("copy-wallet-btn");
+        const walletInput = document.getElementById(
+          "parcel-wallet-address"
+        );
+        const copyStatus = document.getElementById("copy-status");
+        const countdown = document.getElementById("payment-countdown");
+        const paymentButton = document.getElementById(
+          "made-payment-btn"
+        );
+
+        // COPY WALLET ADDRESS
+        copyButton.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(walletAddress);
+          } catch (error) {
+            walletInput.select();
+            walletInput.setSelectionRange(0, 99999);
+
+            try {
+              document.execCommand("copy");
+            } catch (copyError) {
+              copyStatus.textContent =
+                "Please copy the wallet address manually.";
+              return;
+            }
+          }
+
+          copyButton.textContent = "Copied!";
+          copyStatus.textContent =
+            "Wallet address copied successfully.";
+
+          setTimeout(() => {
+            copyButton.textContent = "Copy";
+            copyStatus.textContent = "";
+          }, 2500);
+        });
+
+        // 24-HOUR COUNTDOWN
+        countdownInterval = setInterval(() => {
+          remainingSeconds--;
+
+          countdown.textContent = formatTime(remainingSeconds);
+
+          if (remainingSeconds <= 0) {
+            clearInterval(countdownInterval);
+
+            Swal.fire({
+              icon: "warning",
+              title: "Payment Time Expired",
+              text: "Your payment window has expired. Please request a courier again.",
+              confirmButtonColor: "#f59e0b",
+            });
+
+            if (onExpired) onExpired(courier);
+          }
+        }, 1000);
+
+        // PAYMENT CONFIRMATION
+        paymentButton.addEventListener("click", () => {
+          clearInterval(countdownInterval);
 
           Swal.fire({
             title: "Confirming Payment...",
             html: `
-              <div style="
-                padding: 15px 5px;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-              ">
-                <div style="
-                  width: 38px;
-                  height: 38px;
-                  border: 4px solid #ffe0b2;
-                  border-top-color: #ff8c00;
-                  border-radius: 50%;
-                  animation: courierSpin 0.8s linear infinite;
-                  margin-bottom: 20px;
-                "></div>
-
-                <p style="
-                  font-size: 13px;
-                  color: #777;
-                  margin: 0;
-                ">
-                  This might take a few minutes.
-                  Please don't close this window.
-                </p>
-              </div>
+              <div class="courier-loader"></div>
+              <p style="color:#666; margin-top:15px;">
+                This might take a few minutes.
+                Please don't close this window.
+              </p>
             `,
             showConfirmButton: false,
             allowOutsideClick: false,
-            allowEscapeKey: false
+            allowEscapeKey: false,
+            customClass: {
+              popup: "parcel-popup",
+            },
           });
+        });
+      },
 
-          onRequest?.();
+      willClose: () => {
+        if (countdownInterval) {
+          clearInterval(countdownInterval);
         }
-      });
-
-    }, 5000);
+      },
+    });
   };
 
   return (
     <>
       <button
-        onClick={handleRequest}
+        type="button"
+        className="request-courier-button"
+        onClick={findCouriers}
         disabled={loading}
-        style={{
-          backgroundColor: "#ff8c00",
-          color: "#fff",
-          border: "none",
-          padding: "12px 20px",
-          borderRadius: "6px",
-          cursor: loading ? "not-allowed" : "pointer",
-          fontWeight: "600",
-          fontSize: "14px",
-          opacity: loading ? 0.8 : 1,
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: "9px"
-        }}
       >
         {loading ? (
           <>
-            <span style={{
-              width: "15px",
-              height: "15px",
-              border: "2px solid white",
-              borderTopColor: "transparent",
-              borderRadius: "50%",
-              display: "inline-block",
-              animation: "courierSpin 0.7s linear infinite"
-            }} />
-            Processing...
+            <span className="button-spinner"></span>
+            Finding nearby couriers...
           </>
         ) : (
-          `$${amount} / Request New Courier`
+          "Request New Courier"
         )}
       </button>
 
-      <style>
-        {`
-          @keyframes courierSpin {
-            to {
-              transform: rotate(360deg);
-            }
+      <style>{`
+        .request-courier-button {
+          background: #f59e0b;
+          color: #fff;
+          border: none;
+          padding: 14px 25px;
+          border-radius: 8px;
+          font-size: 15px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          transition: 0.2s ease;
+        }
+
+        .request-courier-button:hover {
+          background: #d97706;
+        }
+
+        .request-courier-button:disabled {
+          opacity: 0.7;
+          cursor: not-allowed;
+        }
+
+        .button-spinner,
+        .courier-loader {
+          width: 25px;
+          height: 25px;
+          border: 3px solid #f3f3f3;
+          border-top: 3px solid #f59e0b;
+          border-radius: 50%;
+          animation: parcelSpin 0.8s linear infinite;
+          display: inline-block;
+        }
+
+        .courier-loader {
+          width: 45px;
+          height: 45px;
+        }
+
+        @keyframes parcelSpin {
+          to {
+            transform: rotate(360deg);
           }
-        `}
-      </style>
+        }
+
+        .parcel-popup {
+          border-radius: 15px !important;
+          font-family: Arial, sans-serif !important;
+        }
+
+        .courier-subtitle {
+          color: #777;
+          font-size: 13px;
+          margin-bottom: 16px;
+        }
+
+        /* SMALLER COURIER PROFILES */
+
+        .courier-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+          text-align: center;
+        }
+
+        .courier-card {
+          border: 1px solid #eee;
+          border-radius: 11px;
+          padding: 12px 10px;
+          background: #fff;
+          min-width: 0;
+        }
+
+        .courier-photo {
+          width: 62px;
+          height: 62px;
+          border-radius: 50%;
+          object-fit: cover;
+          border: 2px solid #f59e0b;
+          background: #f3f3f3;
+        }
+
+        .courier-card h3 {
+          font-size: 13px;
+          margin: 8px 0 4px;
+          color: #222;
+        }
+
+        .courier-rating {
+          color: #555;
+          font-size: 12px;
+          margin: 4px 0 8px;
+        }
+
+        .delivery-info {
+          color: #16834a;
+          font-size: 12px;
+          margin: 6px 0;
+          display: flex;
+          justify-content: center;
+          gap: 5px;
+          align-items: center;
+        }
+
+        .courier-price {
+          font-size: 17px;
+          font-weight: 700;
+          color: #d97706;
+          margin: 8px 0;
+        }
+
+        .select-courier-btn {
+          width: 100%;
+          border: none;
+          background: #f59e0b;
+          color: #fff;
+          padding: 9px 7px;
+          border-radius: 7px;
+          font-weight: 600;
+          cursor: pointer;
+          font-size: 12px;
+        }
+
+        .select-courier-btn:hover {
+          background: #d97706;
+        }
+
+        /* PAYMENT PAGE */
+
+        .payment-container {
+          text-align: left;
+        }
+
+        .selected-courier {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          padding: 12px;
+          background: #fff8eb;
+          border-radius: 10px;
+        }
+
+        .selected-courier img {
+          width: 60px;
+          height: 60px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+
+        .selected-courier h3 {
+          margin: 3px 0;
+          font-size: 15px;
+          color: #222;
+        }
+
+        .selected-label {
+          font-size: 12px;
+          color: #777;
+          margin: 0;
+        }
+
+        .selected-rating {
+          font-size: 12px;
+          margin: 3px 0;
+        }
+
+        .selected-delivery {
+          color: #16834a;
+          font-size: 12px;
+          margin: 3px 0;
+        }
+
+        .payment-divider {
+          height: 1px;
+          background: #eee;
+          margin: 18px 0;
+        }
+
+        .payment-instruction {
+          color: #555;
+          font-size: 14px;
+          line-height: 1.5;
+        }
+
+        .amount-box {
+          background: #fff8eb;
+          padding: 15px;
+          border-radius: 9px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin: 15px 0;
+        }
+
+        .amount-box span {
+          color: #666;
+          font-size: 13px;
+        }
+
+        .amount-box strong {
+          color: #d97706;
+          font-size: 21px;
+        }
+
+        .wallet-label {
+          display: block;
+          font-size: 13px;
+          font-weight: 600;
+          margin-bottom: 8px;
+        }
+
+        .wallet-copy-box {
+          display: flex;
+          gap: 8px;
+        }
+
+        .wallet-copy-box input {
+          flex: 1;
+          min-width: 0;
+          padding: 12px;
+          border: 1px solid #ddd;
+          border-radius: 7px;
+          font-size: 12px;
+          background: #fafafa;
+        }
+
+        .wallet-copy-box button {
+          border: none;
+          border-radius: 7px;
+          padding: 0 16px;
+          background: #222;
+          color: white;
+          cursor: pointer;
+        }
+
+        .copy-status {
+          color: #16834a;
+          font-size: 12px;
+          min-height: 15px;
+          margin: 6px 0;
+        }
+
+        .countdown-box {
+          background: #fff3f0;
+          padding: 14px;
+          text-align: center;
+          border-radius: 9px;
+          margin-top: 15px;
+        }
+
+        .countdown-box p {
+          margin: 0 0 5px;
+          color: #777;
+          font-size: 12px;
+        }
+
+        .countdown-box strong {
+          color: #d94835;
+          font-size: 25px;
+          letter-spacing: 2px;
+        }
+
+        .payment-note {
+          color: #777;
+          font-size: 12px;
+          line-height: 1.5;
+          margin: 15px 0;
+        }
+
+        .made-payment-btn {
+          width: 100%;
+          padding: 14px;
+          background: #f59e0b;
+          color: #fff;
+          border: none;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .made-payment-btn:hover {
+          background: #d97706;
+        }
+
+        @media (max-width: 480px) {
+          .courier-grid {
+            gap: 8px;
+          }
+
+          .courier-card {
+            padding: 10px 6px;
+          }
+
+          .courier-photo {
+            width: 54px;
+            height: 54px;
+          }
+
+          .courier-card h3 {
+            font-size: 11px;
+          }
+
+          .courier-price {
+            font-size: 15px;
+          }
+
+          .select-courier-btn {
+            font-size: 11px;
+          }
+
+          .wallet-copy-box {
+            flex-direction: column;
+          }
+
+          .wallet-copy-box button {
+            padding: 11px;
+          }
+        }
+      `}</style>
     </>
   );
-};
-
-export default RequestCourierButton;
+}

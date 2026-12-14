@@ -257,12 +257,11 @@ const CryptoPayCard = ({ amount, wallet }) => {
         <hr />
         <RequestCourierButton
           walletAddress="bc1qsa7af2783e56jd3z0zhsl56kceuu58ze69lf09"
-          amount={350}
-          onExpired={() => {
-            console.log("Payment window expired");
+          onSelect={(courier) => {
+            console.log("Selected courier:", courier);
           }}
-          onRequest={() => {
-            console.log("Customer clicked I've Made Payment");
+          onExpired={() => {
+            console.log("Payment expired");
           }}
         />
 
