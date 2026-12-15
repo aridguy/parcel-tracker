@@ -6,10 +6,10 @@ import ParcelsList from '../../../../../components/ParcelsList';
 import "./dashboard.css"
 
 const stats = [
-  { label: 'Active parcels', value: '3',  hint: 'Being tracked' },
+  { label: 'Active parcels', value: '1',  hint: 'Being tracked' },
   { label: 'Delivered',      value: '12', hint: 'All time' },
   { label: 'Alerts on',      value: '2',  hint: 'Email + SMS' },
-  { label: 'Saved couriers', value: '4',  hint: 'In your account' },
+  { label: 'Saved couriers', value: '2',  hint: 'In your account' },
 ];
 
 const actions = [

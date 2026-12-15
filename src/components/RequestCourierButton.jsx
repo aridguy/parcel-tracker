@@ -10,6 +10,8 @@ const defaultCouriers = [
     rating: 4.9,
     deliveryTime: "10–15 hours",
     price: 250,
+    availability: "Currently unavailable",
+    available: false,
     image:
       "https://images.pexels.com/photos/4393663/pexels-photo-4393663.jpeg",
   },
@@ -19,6 +21,8 @@ const defaultCouriers = [
     rating: 4.8,
     deliveryTime: "5–6 hours",
     price: 350,
+    availability: "Currently unavailable",
+    available: false,
     image:
       "https://images.pexels.com/photos/4393664/pexels-photo-4393664.jpeg",
   },
@@ -27,19 +31,35 @@ const defaultCouriers = [
     name: "Omer Mizrahi",
     rating: 4.9,
     deliveryTime: "2–3 hours",
-    price: 400,
+    price: 450,
+    availability: "Available Sunday to Wednesday",
+    available: true,
     image:
       "https://images.pexels.com/photos/4393665/pexels-photo-4393665.jpeg",
+  },
+  {
+    id: 5,
+    name: "Eitan Cohen",
+    rating: 5.0,
+    deliveryTime: "Instant delivery",
+    price: 875,
+    availability: "fast delivery record",
+    available: true,
+    image:
+      "https://images.pexels.com/photos/2380794/pexels-photo-2380794.jpeg",
   },
   {
     id: 4,
     name: "Noa Goldstein",
     rating: 5.0,
-    deliveryTime: "1 hour",
+    deliveryTime: "1:30mins hour",
     price: 600,
+    availability: "Available Sunday to Friday",
+    available: true,
     image:
       "https://images.pexels.com/photos/4393666/pexels-photo-4393666.jpeg",
   },
+  
 ];
 
 const escapeHTML = (value = "") =>
@@ -64,7 +84,7 @@ export default function RequestCourierButton({
 }) {
   const [loading, setLoading] = useState(false);
 
-  // FIND NEARBY COURIERS
+  // FIND COURIERS
   const findCouriers = async () => {
     if (loading) return;
 
@@ -96,10 +116,9 @@ export default function RequestCourierButton({
     showCourierList();
   };
 
-  // DISPLAY AVAILABLE COURIERS
+  // SHOW COURIER LIST
   const showCourierList = () => {
     const courierHTML = couriers
-      .slice(0, 4)
       .map(
         (courier) => `
           <div class="courier-card">
@@ -114,23 +133,30 @@ export default function RequestCourierButton({
             <h3>${escapeHTML(courier.name)}</h3>
 
             <p class="courier-rating">
-              ⭐ ${Number(courier.rating).toFixed(1)}
+              ⭐ ${Number(courier.rating).toFixed(1)} / 5.0
             </p>
 
             <div class="delivery-info">
-              <span>🚚</span>
-              <strong>${escapeHTML(courier.deliveryTime)}</strong>
+              🚚 ${escapeHTML(courier.deliveryTime)}
             </div>
 
             <div class="courier-price">
               $${Number(courier.price).toLocaleString("en-US")}
             </div>
 
+            <p class="availability-label ${
+              courier.available ? "available" : "unavailable"
+            }">
+              ${escapeHTML(courier.availability)}
+            </p>
+
             <button
-              class="select-courier-btn"
+              class="select-courier-btn ${
+                courier.available ? "" : "disabled-courier-btn"
+              }"
               data-courier-id="${escapeHTML(courier.id)}"
             >
-              Select Courier
+              ${courier.available ? "Select Courier" : "Unavailable"}
             </button>
 
           </div>
@@ -142,7 +168,7 @@ export default function RequestCourierButton({
       title: "Available Couriers",
       html: `
         <p class="courier-subtitle">
-          Select a courier based on your preferred delivery speed.
+          Choose your preferred delivery option.
         </p>
 
         <div class="courier-grid">
@@ -151,7 +177,7 @@ export default function RequestCourierButton({
       `,
       showConfirmButton: false,
       showCloseButton: true,
-      width: "680px",
+      width: "760px",
       customClass: {
         popup: "parcel-popup courier-popup",
       },
@@ -169,6 +195,22 @@ export default function RequestCourierButton({
 
               if (!selectedCourier) return;
 
+              // BLOCK UNAVAILABLE COURIERS
+              if (!selectedCourier.available) {
+                Swal.fire({
+                  icon: "warning",
+                  title: "Courier Not Available",
+                  text: "Sorry, this courier is currently unavailable. Please select another courier.",
+                  confirmButtonText: "Choose Another Courier",
+                  confirmButtonColor: "#f59e0b",
+                }).then(() => {
+                  showCourierList();
+                });
+
+                return;
+              }
+
+              // CONTINUE TO PAYMENT
               Swal.close();
 
               if (onSelect) onSelect(selectedCourier);
@@ -201,6 +243,7 @@ export default function RequestCourierButton({
     const safeName = escapeHTML(courier.name);
     const safeImage = escapeHTML(courier.image);
     const safeDeliveryTime = escapeHTML(courier.deliveryTime);
+    const safeAvailability = escapeHTML(courier.availability);
 
     const formattedPrice = `$${Number(courier.price).toLocaleString(
       "en-US"
@@ -222,11 +265,17 @@ export default function RequestCourierButton({
             <div>
               <p class="selected-label">Your selected courier</p>
               <h3>${safeName}</h3>
+
               <p class="selected-rating">
                 ⭐ ${Number(courier.rating).toFixed(1)} rating
               </p>
+
               <p class="selected-delivery">
-                🚚 Delivery in ${safeDeliveryTime}
+                🚚 ${safeDeliveryTime}
+              </p>
+
+              <p class="selected-availability">
+                ${safeAvailability}
               </p>
             </div>
 
@@ -289,11 +338,17 @@ export default function RequestCourierButton({
 
       didOpen: () => {
         const copyButton = document.getElementById("copy-wallet-btn");
+
         const walletInput = document.getElementById(
           "parcel-wallet-address"
         );
+
         const copyStatus = document.getElementById("copy-status");
-        const countdown = document.getElementById("payment-countdown");
+
+        const countdown = document.getElementById(
+          "payment-countdown"
+        );
+
         const paymentButton = document.getElementById(
           "made-payment-btn"
         );
@@ -453,7 +508,7 @@ export default function RequestCourierButton({
           margin-bottom: 16px;
         }
 
-        /* SMALLER COURIER PROFILES */
+        /* COURIER PROFILES */
 
         .courier-grid {
           display: grid;
@@ -495,10 +550,6 @@ export default function RequestCourierButton({
           color: #16834a;
           font-size: 12px;
           margin: 6px 0;
-          display: flex;
-          justify-content: center;
-          gap: 5px;
-          align-items: center;
         }
 
         .courier-price {
@@ -506,6 +557,22 @@ export default function RequestCourierButton({
           font-weight: 700;
           color: #d97706;
           margin: 8px 0;
+        }
+
+        .availability-label {
+          font-size: 11px;
+          line-height: 1.4;
+          min-height: 28px;
+          margin: 6px 0;
+        }
+
+        .availability-label.available {
+          color: #16834a;
+        }
+
+        .availability-label.unavailable {
+          color: #d94835;
+          font-weight: 600;
         }
 
         .select-courier-btn {
@@ -522,6 +589,14 @@ export default function RequestCourierButton({
 
         .select-courier-btn:hover {
           background: #d97706;
+        }
+
+        .disabled-courier-btn {
+          background: #999;
+        }
+
+        .disabled-courier-btn:hover {
+          background: #777;
         }
 
         /* PAYMENT PAGE */
@@ -566,6 +641,12 @@ export default function RequestCourierButton({
         .selected-delivery {
           color: #16834a;
           font-size: 12px;
+          margin: 3px 0;
+        }
+
+        .selected-availability {
+          color: #777;
+          font-size: 11px;
           margin: 3px 0;
         }
 
