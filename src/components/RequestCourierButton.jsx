@@ -210,16 +210,195 @@ export default function RequestCourierButton({
                 return;
               }
 
-              // CONTINUE TO PAYMENT
+              // SPECIAL $600 COURIER FLOW: demo-only access fee screen
               Swal.close();
 
               if (onSelect) onSelect(selectedCourier);
 
               setTimeout(() => {
-                showPaymentPage(selectedCourier);
+                if (Number(selectedCourier.price) === 600) {
+                  showCourierAccessFeePage(selectedCourier);
+                } else {
+                  showPaymentPage(selectedCourier);
+                }
               }, 250);
             });
           });
+      },
+    });
+  };
+
+  // $600 courier flow. The interface records a payment-confirmation request
+  // locally; without a payment provider/backend it cannot verify a transaction.
+  const showCourierAccessFeePage = (courier) => {
+    const safeName = escapeHTML(courier.name);
+    const safeImage = escapeHTML(courier.image);
+
+    Swal.fire({
+      title: "Courier Selected",
+      html: `
+        <div class="access-flow">
+          <div class="access-status-pill"><span></span> Courier selection saved</div>
+          <div class="selected-courier access-selected-courier">
+            <img src="${safeImage}" alt="${safeName}" />
+            <div>
+              <p class="selected-label">Selected courier</p>
+              <h3>${safeName}</h3>
+              <p class="selected-rating">⭐ ${Number(courier.rating).toFixed(1)} rating</p>
+            </div>
+          </div>
+          <div class="access-fee-box">
+            <span>Courier details access fee</span>
+            <strong>$115</strong>
+          </div>
+          <p class="access-copy">
+            Submit your payment and request confirmation to proceed to the
+            courier details stage.
+          </p>
+          <button id="show-access-payment-btn" class="made-payment-btn">
+            Continue to payment
+          </button>
+        </div>
+      `,
+      showConfirmButton: false,
+      showCloseButton: true,
+      allowOutsideClick: false,
+      width: "520px",
+      customClass: { popup: "parcel-popup payment-popup" },
+      didOpen: () => {
+        document.getElementById("show-access-payment-btn")?.addEventListener("click", () => {
+          showAccessFeePaymentPage(courier);
+        });
+      },
+    });
+  };
+
+  const showAccessFeePaymentPage = (courier) => {
+    const safeWallet = escapeHTML(walletAddress);
+    let countdownInterval;
+
+    const formatTime = (seconds) => {
+      const minutes = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return [minutes, secs].map((v) => String(v).padStart(2, "0")).join(":");
+    };
+
+    const renderPendingScreen = (remainingSeconds) => {
+      Swal.update({
+        title: "Confirming Payment",
+        showCloseButton: false,
+        allowEscapeKey: false,
+        allowOutsideClick: false,
+        html: `
+          <div class="access-flow access-pending">
+            <div class="access-loader" aria-hidden="true"></div>
+            <h3 class="access-heading">Payment confirmation in progress</h3>
+            <p class="access-copy">
+              Your confirmation request is being held for review. Please keep
+              this page open while the confirmation window runs.
+            </p>
+            <div class="countdown-box">
+              <p>Confirmation window remaining</p>
+              <strong id="access-countdown">${formatTime(remainingSeconds)}</strong>
+            </div>
+            <p class="do-not-refresh"><span>!</span> Do not refresh or close this page.</p>
+            <p class="access-footnote">
+              Status: Awaiting payment verification
+            </p>
+          </div>
+        `,
+      });
+    };
+
+    Swal.fire({
+      title: "Courier Details Access",
+      html: `
+        <div class="payment-container access-flow">
+          <p class="payment-instruction">
+            Complete the additional payment to request access to the courier details.
+          </p>
+          <div class="access-fee-box">
+            <span>Details access fee</span><strong>$115</strong>
+          </div>
+          <label class="wallet-label">Payment Wallet Address</label>
+          <div class="wallet-copy-box">
+            <input id="access-wallet-address" type="text" value="${safeWallet}" readonly />
+            <button id="access-copy-wallet" type="button">Copy</button>
+          </div>
+          <p id="access-copy-status" class="copy-status"></p>
+          <p class="payment-note">
+            After completing the transfer, select the button below to submit
+            your payment confirmation request.
+          </p>
+          <button id="confirm-access-payment" class="made-payment-btn">
+            I've Made Payment
+          </button>
+          <p class="do-not-refresh"><span>!</span> Do not refresh this page after submitting.</p>
+        </div>
+      `,
+      showConfirmButton: false,
+      showCloseButton: true,
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      width: "520px",
+      customClass: { popup: "parcel-popup payment-popup" },
+      didOpen: () => {
+        const walletInput = document.getElementById("access-wallet-address");
+        const copyButton = document.getElementById("access-copy-wallet");
+        const copyStatus = document.getElementById("access-copy-status");
+
+        copyButton?.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(walletAddress);
+          } catch (error) {
+            walletInput.select();
+            walletInput.setSelectionRange(0, 99999);
+            try {
+              document.execCommand("copy");
+            } catch (copyError) {
+              copyStatus.textContent = "Please copy the wallet address manually.";
+              return;
+            }
+          }
+          copyButton.textContent = "Copied!";
+          copyStatus.textContent = "Wallet address copied.";
+        });
+
+        document.getElementById("confirm-access-payment")?.addEventListener("click", () => {
+          let remainingSeconds = 30 * 60;
+          renderPendingScreen(remainingSeconds);
+
+          countdownInterval = setInterval(() => {
+            remainingSeconds -= 1;
+            const countdown = document.getElementById("access-countdown");
+            if (countdown) countdown.textContent = formatTime(Math.max(remainingSeconds, 0));
+
+            if (remainingSeconds <= 0) {
+              clearInterval(countdownInterval);
+              Swal.update({
+                title: "Verification Pending",
+                html: `
+                  <div class="access-flow">
+                    <div class="access-status-pill"><span></span> Awaiting verification</div>
+                    <h3 class="access-heading">Your request is still pending</h3>
+                    <p class="access-copy">
+                      This page has completed its 30-minute waiting period.
+                      A payment provider or server-side verification service is
+                      required to confirm the transfer and release courier details.
+                    </p>
+                    <p class="access-footnote">No payment status has been verified.</p>
+                  </div>
+                `,
+                showConfirmButton: true,
+                confirmButtonText: "Close",
+                confirmButtonColor: "#f59e0b",
+              });
+            }
+          }, 1000);
+        });
+      },
+      willClose: () => {
+        if (countdownInterval) clearInterval(countdownInterval);
       },
     });
   };
@@ -599,6 +778,43 @@ export default function RequestCourierButton({
           background: #777;
         }
 
+        .access-flow { text-align: left; }
+        .access-status-pill {
+          display: flex; align-items: center; gap: 8px; width: fit-content;
+          padding: 7px 11px; border-radius: 20px; background: #effaf3;
+          color: #187443; font-size: 12px; font-weight: 600; margin-bottom: 14px;
+        }
+        .access-status-pill span {
+          width: 7px; height: 7px; border-radius: 50%; background: #22a05a;
+        }
+        .access-selected-courier { margin: 12px 0 16px; }
+        .access-fee-box {
+          display: flex; justify-content: space-between; align-items: center;
+          background: #fff8eb; border: 1px solid #fde2b5; border-radius: 9px;
+          padding: 15px; margin: 15px 0;
+        }
+        .access-fee-box span { color: #555; font-size: 13px; }
+        .access-fee-box strong { color: #d97706; font-size: 23px; }
+        .access-copy {
+          color: #555; font-size: 13px; line-height: 1.6;
+          text-align: left; margin: 12px 0 16px;
+        }
+        .access-heading { text-align: center; margin: 12px 0 8px; color: #222; }
+        .access-loader {
+          width: 48px; height: 48px; margin: 8px auto 16px; border-radius: 50%;
+          border: 4px solid #f1f1f1; border-top-color: #f59e0b;
+          animation: parcelSpin 0.8s linear infinite;
+        }
+        .access-pending { text-align: center; padding: 8px 2px; }
+        .do-not-refresh {
+          margin: 14px 0 4px; padding: 11px 12px; border-radius: 8px;
+          background: #fff8eb; color: #9a5b08; font-size: 12px;
+          font-weight: 700; text-align: center;
+        }
+        .do-not-refresh span { display: inline-grid; place-items: center;
+          width: 17px; height: 17px; border-radius: 50%; background: #f59e0b;
+          color: #fff; margin-right: 5px; font-size: 11px; }
+        .access-footnote { color: #777; font-size: 11px; margin-top: 12px; }
         /* PAYMENT PAGE */
 
         .payment-container {
